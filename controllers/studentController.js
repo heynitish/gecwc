@@ -2,6 +2,7 @@ const Lecture = require("../models/Lecture");
 const Attendance = require("../models/Attendance");
 const Student = require("../models/Student");
 const User = require("../models/User"); // Import the User model
+const PushToken = require("../models/PushToken"); // Import PushToken model
 
 // ✅ Get all lectures for student
 exports.getStudentLectures = async (req, res) => {
@@ -186,5 +187,28 @@ exports.getAbsentLectures = async (req, res) => {
     } catch (err) {
         console.error("❌ Error in getAbsentLectures (student):", err);
         res.status(500).json({ message: "Server error while fetching absent lectures." });
+    }
+};
+
+// ✅ Save Push Notification Token
+exports.savePushToken = async (req, res) => {
+    try {
+        const { pushToken } = req.body;
+
+        if (!pushToken) {
+            return res.status(400).json({ message: "Push token is required" });
+        }
+
+        // Save or update the push token for the logged-in user
+        await PushToken.findOneAndUpdate(
+            { user: req.user.id },
+            { token: pushToken },
+            { upsert: true, new: true }
+        );
+
+        res.status(200).json({ message: "Push token saved successfully" });
+    } catch (err) {
+        console.error("❌ Error in savePushToken:", err);
+        res.status(500).json({ message: "Server error while saving push token." });
     }
 };

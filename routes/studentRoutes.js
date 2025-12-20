@@ -13,4 +13,7 @@ router.route("/profile")
     .get(protect, studentController.getStudentProfile)
     .put(protect, studentController.updateStudentProfile); // Add this PUT handler
 
+// ✅ Save Push Token Route
+router.post("/save-push-token", protect, studentController.savePushToken);
+
 module.exports = router;
