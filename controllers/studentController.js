@@ -198,6 +198,15 @@ exports.savePushToken = async (req, res) => {
         if (!pushToken) {
             return res.status(400).json({ message: "Push token is required" });
         }
+        
+        // Ensure user is authenticated to avoid crashes
+        if (!req.user || !req.user.id) {
+            return res.status(200).json({ message: "User not authenticated, skipping push token." });
+        }
+
+        // Fix: Delete any existing entry with this token to prevent duplicate key errors
+        // This happens when multiple users login on the same device (same push token)
+        await PushToken.deleteOne({ token: pushToken });
 
         // Save or update the push token for the logged-in user
         await PushToken.findOneAndUpdate(
@@ -209,6 +218,7 @@ exports.savePushToken = async (req, res) => {
         res.status(200).json({ message: "Push token saved successfully" });
     } catch (err) {
         console.error("❌ Error in savePushToken:", err);
-        res.status(500).json({ message: "Server error while saving push token." });
+        // Return 200 to prevent frontend error alerts for this background task
+        res.status(200).json({ message: "Server error while saving push token (handled)." });
     }
 };

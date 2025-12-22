@@ -35,6 +35,9 @@ router.delete("/students/:id", protect, admin, studentController.deleteStudent);
 // @route   DELETE /api/admin/delete-lecture/:id
 router.delete("/delete-lecture/:id", protect, admin, adminController.deleteLecture);
 
+// ✅ Approve a student registration
+router.put("/approve-student/:id", protect, admin, adminController.approveStudent);
+
 // ✅ Get attendance for a specific lecture
 router.get("/attendance/:lectureId", protect, admin, adminController.getAttendanceForLecture);
 

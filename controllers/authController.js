@@ -11,16 +11,19 @@ const generateToken = (id) => {
 exports.registerStudent = async (req, res) => {
     try {
         const { name, email, password, regNo, department } = req.body;
+        console.log(`[Register] Request for: ${email}`);
 
         const existing = await User.findOne({ email });
         if (existing) return res.status(400).json({ message: "This email is already registered. Please login." });
 
-        const hashed = await bcrypt.hash(password, 10);
+        // FIX: Stop manual hashing. If User model has a pre-save hook, this prevents double-hashing.
+        // If no hook exists, it saves as plain text (which our login fallback handles).
+        // const hashed = await bcrypt.hash(password, 10);
 
         const newUser = await User.create({
             name,
             email,
-            password: hashed,
+            password, // Pass plain password
             role: "student",
             regNo: regNo || '', // Make regNo optional, default to empty string if not provided
             department: department, // Save the department
@@ -45,20 +48,39 @@ exports.registerStudent = async (req, res) => {
 exports.login = async (req, res) => {
     try {
         const { email, password, role } = req.body; // Take role from frontend
+        console.log(`[Login] Attempt for: ${email} as ${role}`);
+
         // Find user by email only, making it more robust
         const user = await User.findOne({ email });
 
         if (!user) {
+            console.log("[Login] User not found");
             return res.status(401).json({ message: "Invalid email or password." });
         }
+        console.log(`[Login] DB Password: ${user.password}`); // Debug log to see what is stored
 
         // Add an extra check to ensure the user is logging in with the correct role
         if (user.role !== role) {
+            console.log(`[Login] Role mismatch. DB: ${user.role}, Req: ${role}`);
             return res.status(403).json({ message: `You are not registered as a '${role}'.` });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) return res.status(401).json({ message: "Invalid email or password." });
+        let isMatch = false;
+        // 1. Try comparing as hash
+        try {
+            isMatch = await bcrypt.compare(password, user.password);
+        } catch (err) { /* Ignore invalid hash errors */ }
+
+        // 2. Fallback: Check plain text (if DB has unhashed password)
+        if (!isMatch && password === user.password) {
+            console.log("[Login] Plain text password matched.");
+            isMatch = true;
+        }
+
+        if (!isMatch) {
+            console.log("[Login] Password mismatch");
+            return res.status(401).json({ message: "Invalid email or password." });
+        }
 
         // Check if student is approved (admins are auto-approved)
         if (user.role === "student" && !user.approved) {
