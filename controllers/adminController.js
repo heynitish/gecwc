@@ -219,17 +219,11 @@ exports.deleteLecture = async (req, res) => {
  */
 exports.approveStudent = async (req, res) => {
     try {
-        const studentId = req.params.id;
-
-        // Find the student document
-        const student = await Student.findById(studentId);
-        if (!student) {
-            return res.status(404).json({ message: "Student not found" });
-        }
+        const userId = req.params.id;
 
         // Update the user's approved status
         const updatedUser = await User.findByIdAndUpdate(
-            student.userId,
+            userId,
             { approved: true },
             { new: true }
         );
