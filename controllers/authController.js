@@ -2,6 +2,7 @@ const User = require("../models/User");
 const Student = require("../models/Student");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
+const { sendOTPEmail } = require("../utils/sendEmail");
 
 const generateToken = (id) => {
     return jwt.sign({ id: id }, process.env.JWT_SECRET, { expiresIn: "7d" });
@@ -35,8 +36,19 @@ exports.registerStudent = async (req, res) => {
             userId: newUser._id
         });
 
+        // Generate OTP
+        const otp = Math.floor(100000 + Math.random() * 900000);
+
+        // Send OTP email
+        try {
+            await sendOTPEmail(newUser.email, otp);
+        } catch (emailError) {
+            console.error("Failed to send OTP email:", emailError);
+            return res.status(500).json({ message: "Failed to send OTP. Please check the email and try again." });
+        }
+
         // Then send it in the response
-        res.status(201).json({ message: "User registered successfully. Please login." });
+        res.status(201).json({ message: "User registered successfully. Please check your email for OTP." });
     } catch (err) {
         // Log the full error for better debugging
         console.error("❌ Register error:", err);
